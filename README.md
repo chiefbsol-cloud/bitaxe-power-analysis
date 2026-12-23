@@ -2,7 +2,7 @@ Bitaxe Power Analysis
 A Bash script to monitor up to 4 Bitaxe miners, delivering detailed telemetry on power consumption, hashrate, efficiency, and temperatures to Telegram every 30 minutes.
 Repository: bitaxe-power-analysis
 License: MIT License
-Credits: Crafted by @chieb_sol vibecoding with Claude and @grok
+Credits: Crafted by @chiefb_sol vibecoding with Claude
 
 Table of Contents
 
