@@ -199,4 +199,4 @@ License
 This project is licensed under the MIT License. See the LICENSE file for details.
 
 Contact
-For questions or contributions, open a GitHub issue or message @chieb_sol on Telegram.
+For questions or contributions, open a GitHub issue or message @chiefb_sol on X.

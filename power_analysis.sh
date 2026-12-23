@@ -3,7 +3,7 @@
 set -euo pipefail  # Stricter error handling
 
 # Credit Header
-# Crafted by @chieb_sol vibecoding with @grok
+# Crafted by @chiefb_sol vibecoding with Claude
 # Code updated for NerdQAxe++ and backwards compatibility with Bitaxe
 # Ensure NerdQAxe++ firmware is at least on v1.0.30 (as pool difficulty in system api was corrected in this release)
 
