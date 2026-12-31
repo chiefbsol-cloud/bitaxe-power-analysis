@@ -290,8 +290,9 @@ LATITUDE="51.5074"
 LONGITUDE="-0.1278"
 
 # Fetch ambient temperature from Open-Meteo API
-AMBIENT_TEMP=$(curl -s "https://api.open-meteo.com/v1/forecast?latitude=$LATITUDE&longitude=$LONGITUDE&current=temperature_2m&timezone=UTC" | jq -r '.current.temperature_2m // "N/A"' 2>>"$error_log")
-if [[ "$AMBIENT_TEMP" == "N/A" ]]; then
+AMBIENT_TEMP=$(curl -s -m 20 "https://api.open-meteo.com/v1/forecast?latitude=$LATITUDE&longitude=$LONGITUDE&current=temperature_2m&timezone=UTC" | jq -r '.current.temperature_2m // "N/A"' 2>>"$error_log")
+if [[ -z "$AMBIENT_TEMP" || "$AMBIENT_TEMP" == "N/A" ]]; then
+    AMBIENT_TEMP="N/A"
     echo "[$TIMESTAMP] Warning: Failed to fetch ambient temp from Open-Meteo API (latitude=$LATITUDE, longitude=$LONGITUDE)." >>"$error_log"
 fi
 
@@ -345,7 +346,7 @@ log_data() {
   echo "$TIMESTAMP,$BOARD_POWER,$HASH_RATE_THS,$EFFICIENCY,$ASIC_TEMP,$VREG_TEMP,$AMBIENT_TEMP,$FREQUENCY,$CORE_VOLTAGE,$UPTIME_TOTAL_SECONDS,$SHARES_ACCEPTED,$SHARES_REJECTED,$BEST_DIFF,$BEST_SESSION_DIFF,$DIFF_POOL" >> "$csv_log"
 
   # Write to JSONL
-  echo "{\"timestamp\":\"$TIMESTAMP\",\"board_power\":$BOARD_POWER,\"hashrate_ths\":$HASH_RATE_THS,\"efficiency\":$EFFICIENCY,\"asic_temp\":$ASIC_TEMP,\"vreg_temp\":$VREG_TEMP,\"ambient_temp\":$AMBIENT_TEMP,\"frequency\":$FREQUENCY,\"core_voltage\":$CORE_VOLTAGE,\"uptime_seconds\":$UPTIME_TOTAL_SECONDS,\"shares_accepted\":$SHARES_ACCEPTED,\"shares_rejected\":$SHARES_REJECTED,\"best_diff\":$BEST_DIFF,\"best_session_diff\":$BEST_SESSION_DIFF,\"diff_pool\":$DIFF_POOL}" >> "$jsonl_log"
+  echo "{\"timestamp\":\"$TIMESTAMP\",\"board_power\":$BOARD_POWER,\"hashrate_ths\":$HASH_RATE_THS,\"efficiency\":$EFFICIENCY,\"asic_temp\":$ASIC_TEMP,\"vreg_temp\":$VREG_TEMP,\"ambient_temp\":$AMBIENT_TEMP,\"frequency\":$FREQUENCY,\"core_voltage\":$CORE_VOLTAGE,\"uptime_seconds\":$UPTIME_TOTAL_SECONDS,\"shares_accepted\":$SHARES_ACCEPTED,\"shares_rejected\":$SHARES_REJECTED,\"best_diff\":$BEST_DIFF,\"best_session_diff\":$BEST_SESSION_DIFF,\"diff_pool\":$DIFF_POOL}" | sed 's/:N\/A/:null/g; s/:\./:0./g' >> "$jsonl_log"
 
   # Write to charting CSV
   echo "$TIMESTAMP,$FREQUENCY,$CORE_VOLTAGE,$ASIC_TEMP,$VREG_TEMP,$AMBIENT_TEMP" >> "$chart_csv"
@@ -361,6 +362,9 @@ get_network_diff() {
     echo "N/A"
   fi
 }
+
+# A number in the given format, or N/A if there is no figure
+num() { if [[ "$2" =~ ^-?[0-9]*[.]?[0-9]+$ ]]; then printf "$1" "$2"; else printf "   N/A"; fi; }
 
 # Function to format Telegram message
 format_telegram_message() {
@@ -386,9 +390,9 @@ format_telegram_message() {
 ⚙️ Frequency:       $(printf "%6.1f" "$FREQUENCY") MHz
 🔧 Core Voltage:    $(printf "%6.0f" "$CORE_VOLTAGE") mV
 ──────────────
-🤖 Hashrate:        $(printf "%6.2f" "$HASH_RATE_THS") TH/s
-💡 Efficiency:      $(printf "%6.2f" "$EFFICIENCY") J/TH
-🌡️ Ambient Temp:    $(printf "%6.2f" "$AMBIENT_TEMP")°C
+🤖 Hashrate:        $(num "%6.2f" "$HASH_RATE_THS") TH/s
+💡 Efficiency:      $(num "%6.2f" "$EFFICIENCY") J/TH
+🌡️ Ambient Temp:    $(num "%6.2f" "$AMBIENT_TEMP")°C
 🔥 ASIC Temp:       $(printf "%6.2f" "$ASIC_TEMP")°C
 🔌 Vol Reg Temp:    $(printf "%6.2f" "$VREG_TEMP")°C
 💨 Fan Speed:       $(printf "%6.2f" "$FAN_SPEED_PERCENT")%
@@ -396,7 +400,7 @@ format_telegram_message() {
 ⭐ BestDiff:        $(format_diff "$BEST_DIFF")
 🌟 DiffBoot:        $(format_diff "$BEST_SESSION_DIFF")
 📈 Shares:          $SHARES_ACCEPTED
-⏳ AvgShares/hr:    $(printf "%6.2f" "$AVG_SHARES_PER_HOUR")
+⏳ AvgShares/hr:    $(num "%6.2f" "$AVG_SHARES_PER_HOUR")
 🏊 Pool:            $POOL_NAME_ESC
 $( [[ "$DIFF_POOL" != "N/A" ]] && echo "📊 Pool Difficulty: $(printf "%5.0f" "$DIFF_POOL")" )
 🎯 NetworkDiff:     $(format_diff "$NETWORK_DIFF")
@@ -479,4 +483,4 @@ for ((i=1; i<=UserMiners && i<=4; i++)); do
   } >> "$LOG_DIR/power_analysis.log"
 done
 
-[ "$DEBUG" = true ] && echo "Script completed at $(date -u)"
+if [ "$DEBUG" = true ]; then echo "Script completed at $(date -u)"; fi

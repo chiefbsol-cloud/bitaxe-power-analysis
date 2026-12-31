@@ -58,7 +58,7 @@ Crafted by [@chiefb_sol on X](https://x.com/chiefb_sol), vibe coding with Claude
 | Line | Meaning |
 |------|---------|
 | Board Power | What the miner reports, not what it draws from the wall. A wall meter reads higher |
-| Ambient Temp | Outdoor air temperature from the weather service Open-Meteo, not a sensor on the miner |
+| Ambient Temp | Outdoor air temperature from the weather service Open-Meteo, not a sensor on the miner. Shows `N/A` if the service cannot be reached |
 | BestDiff | The best share the miner has ever found |
 | DiffBoot | The best share since the miner last restarted |
 | AvgShares/hr | Shares divided by uptime. If the miner resets its share count without restarting, this reads low |
@@ -190,13 +190,11 @@ At one run every 30 minutes, expect about 1.2 MB for each miner over 14 days.
 | Nothing from Telegram | Run the test in step 2 again |
 | NetworkDiff shows N/A | `docker ps` should work without sudo and list your node's container |
 
-The script ends with exit code 1 even when everything worked, unless `DEBUG` is `true`. Judge a run by the card, not the exit code.
-
 ## Version history
 
 | Version | Changes |
 |------|---------|
-| `power_analysisv2.sh` (28 Dec 2026) | Adds NetworkDiff. On 31 Dec 2026 that line moved from under DiffBoot to below Pool Difficulty. The rest is the same as v1 |
+| `power_analysisv2.sh` (28 Dec 2026) | Adds NetworkDiff. On 31 Dec 2026 that line moved from under DiffBoot to below Pool Difficulty. Also fixed that day: a missing temperature or efficiency shows `N/A` instead of `0.00`, the JSONL log stays valid when a figure is missing, and the script no longer ends with an error code after a good run |
 | `power_analysisv1.sh` | Short form for difficulty (9.2G, 4.2M, 847K), frequency to one decimal place, wallet line. Dec 2026 fix: shows the right pool when a NerdQAxe++ is on its fallback |
 | `power_analysis.sh` | First release |
 
