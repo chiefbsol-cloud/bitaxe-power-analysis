@@ -395,11 +395,11 @@ format_telegram_message() {
 ──────────────
 ⭐ BestDiff:        $(format_diff "$BEST_DIFF")
 🌟 DiffBoot:        $(format_diff "$BEST_SESSION_DIFF")
-🎯 NetworkDiff:     $(format_diff "$NETWORK_DIFF")
 📈 Shares:          $SHARES_ACCEPTED
 ⏳ AvgShares/hr:    $(printf "%6.2f" "$AVG_SHARES_PER_HOUR")
 🏊 Pool:            $POOL_NAME_ESC
 $( [[ "$DIFF_POOL" != "N/A" ]] && echo "📊 Pool Difficulty: $(printf "%5.0f" "$DIFF_POOL")" )
+🎯 NetworkDiff:     $(format_diff "$NETWORK_DIFF")
 💰 Wallet: $WALLET
 </pre>
 🕒 <b>Time:</b> $TIME_NOW

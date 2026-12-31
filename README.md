@@ -43,11 +43,11 @@ Example Telegram Report:
 ──────────────
 ⭐ BestDiff: 9.2G
 🌟 DiffBoot: 4.2M
-🎯 NetworkDiff: 126.7T
 📈 Shares: 842
 ⏳ AvgShares/hr:  67.54
 🏊 Pool: public-pool.io
 📊 Pool Difficulty: 50000
+🎯 NetworkDiff: 126.7T
 💰 Wallet: YOUR_BITCOIN_ADDRESS
 
 🕒 Time: 08:30:00 UTC
@@ -179,7 +179,7 @@ Logs recycle every 336 hours (14 days) by default. Adjust RECYCLE_*_HOURS in the
 Version History
 power_analysisv2.sh (current, 28 Dec 2026)
 
-✅ Added NetworkDiff under DiffBoot: the current Bitcoin network difficulty, read from your own node. A share at or above this figure meets the difficulty for a block
+✅ Added NetworkDiff below Pool Difficulty (moved there from under DiffBoot on 31 Dec 2026): the current Bitcoin network difficulty, read from your own node. A share at or above this figure meets the difficulty for a block
 ✅ Everything else is the same as v1. Tested on a Raspberry Pi 5 with Bitcoin Core 32.1 on Umbrel, a Bitaxe Gamma and a NerdQAxe++
 
 power_analysisv1.sh
