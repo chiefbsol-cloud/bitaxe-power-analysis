@@ -1,210 +1,210 @@
-Bitaxe Power Analysis
-A Bash script to monitor up to 4 Bitaxe miners, delivering detailed telemetry on power consumption, hashrate, efficiency, and temperatures to Telegram every 30 minutes.
-Repository: bitaxe-power-analysis
-License: MIT License
-Credits: Crafted by @chiefb_sol vibecoding with Claude
+# Bitaxe Power Analysis 📊
 
-Table of Contents
+![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)
+![Language: Bash](https://img.shields.io/badge/language-Bash-green)
 
-Overview
-Supported Hardware
-Prerequisites
-Telegram Setup
-Installation
-Configuration
-Testing
-Setting Up a Cron Job
-Umbrel Upgrade Warning
-Log Files
-Version History
-Notes
-License
+A Bash script that checks up to four Bitaxe or NerdQAxe++ miners and sends a report card for each one to Telegram: power, hashrate, efficiency, temperatures, shares and pool. It also keeps logs in text, CSV and JSONL.
 
+**Current version: `power_analysisv2.sh`.** Tested on a Raspberry Pi 5 (8 GB) running Umbrel with Bitcoin Core 32.1, a Bitaxe Gamma and a NerdQAxe++.
 
-Overview
-The power_analysisv2.sh script monitors up to four Bitaxe miners, fetching real-time metrics via their API and sending formatted reports to a Telegram chat every 30 minutes. It logs data in text, CSV, and JSONL formats for analysis and supports automatic log recycling to manage disk space.
-Designed for 24/7 operation on a Bitcoin node or home server. Tested on a DIY Raspberry Pi 5 (8GB) running Umbrel, ensuring compatibility with lightweight Linux environments.
-Example Telegram Report:
+Crafted by [@chiefb_sol on X](https://x.com/chiefb_sol), vibe coding with Claude.
+
+**Disclaimer:** use this script at your own risk. Read it and test it before you rely on it.
+
+## Contents
+
+- [Example report](#example-report)
+- [Supported miners](#supported-miners)
+- [What you need](#what-you-need)
+- [Setup](#setup)
+- [Settings](#settings)
+- [After an umbrelOS update](#after-an-umbrelos-update)
+- [Log files](#log-files)
+- [Troubleshooting](#troubleshooting)
+- [Version history](#version-history)
+
+## Example report
+
+```
 📊 30mins Report Card 📊
 
-⛏️ Miner: bitaxegammacbs
-🌐 IP Address: 192.168.1.106
-🕒 Uptime: 12h 34m 56s
-🔋 Board Power:  24.80W
-⚙️ Frequency:  762.5 MHz
-🔧 Core Voltage:  1230 mV
+⛏️ Miner:           bitaxegamma
+🌐 IP Address:      192.168.1.106
+🕒 Uptime:          12h 34m 56s
+🔋 Board Power:      24.80W
+⚙️ Frequency:        762.5 MHz
+🔧 Core Voltage:      1220 mV
 ──────────────
-🤖 Hashrate:   1.20 TH/s
-💡 Efficiency:  20.67 J/TH
-🌡️ Ambient Temp:  12.50°C
-🔥 ASIC Temp:  52.00°C
-🔌 Vol Reg Temp:  45.00°C
-💨 Fan Speed:  62.00%
+🤖 Hashrate:          1.55 TH/s
+💡 Efficiency:       16.00 J/TH
+🌡️ Ambient Temp:     12.50°C
+🔥 ASIC Temp:        52.00°C
+🔌 Vol Reg Temp:     51.00°C
+💨 Fan Speed:        62.00%
 ──────────────
-⭐ BestDiff: 9.2G
-🌟 DiffBoot: 4.2M
-📈 Shares: 842
-⏳ AvgShares/hr:  67.54
-🏊 Pool: public-pool.io
-📊 Pool Difficulty: 50000
-🎯 NetworkDiff: 126.7T
+⭐ BestDiff:        9.2G
+🌟 DiffBoot:        4.2M
+📈 Shares:          842
+⏳ AvgShares/hr:     66.92
+🏊 Pool:            public-pool.io
+📊 Pool Difficulty: 16384
+🎯 NetworkDiff:     126.7T
 💰 Wallet: YOUR_BITCOIN_ADDRESS
 
 🕒 Time: 08:30:00 UTC
-📅 Date: Tue Apr 29 2026
+📅 Date: Thu Dec 31 2026
+```
 
-Supported Hardware
-DeviceSupportedNotesBitaxe Gamma✅Fully supportedNerdQAxe++✅Requires firmware v1.0.30 or later
+| Line | Meaning |
+|------|---------|
+| Board Power | What the miner reports, not what it draws from the wall. A wall meter reads higher |
+| Ambient Temp | Outdoor air temperature from the weather service Open-Meteo, not a sensor on the miner |
+| BestDiff | The best share the miner has ever found |
+| DiffBoot | The best share since the miner last restarted |
+| AvgShares/hr | Shares divided by uptime. If the miner resets its share count without restarting, this reads low |
+| Pool Difficulty | The size of share the pool is asking for |
+| NetworkDiff | The current Bitcoin network difficulty, read from your own node. A share at or above this figure meets the difficulty for a block |
+| Wallet | The user name set for the primary pool, so you can spot an unexpected change. Hide this line before you share a card in public |
 
-⚠️ NerdQAxe++ firmware warning: Earlier versions do not expose poolDifficulty via the API, which is required for correct pool stats. Ensure firmware is v1.0.30 or higher before use.
+## Supported miners
 
-The script automatically detects the device model and retrieves pool difficulty accordingly:
+| Miner | Notes |
+|------|---------|
+| Bitaxe Gamma | Supported |
+| NerdQAxe++ | Needs firmware v1.0.30 or later, because earlier versions do not report the pool difficulty correctly |
 
-Uses poolDifficulty for NerdQAxe++
-Falls back to stratumDiff for Bitaxe Gamma
+The script uses `poolDifficulty` if the miner reports it, and `stratumDiff` if not. If a miner is on its fallback pool, the card shows the fallback pool.
 
+## What you need
 
-Prerequisites
+- A Linux machine that is always on, such as a Raspberry Pi 5 running Umbrel
+- A fixed IP address for each miner, set as a DHCP reservation on your router
+- `jq`, `curl`, `bc` and `cron`
+- A Telegram account
+- For the NetworkDiff line only: a Bitcoin node in Docker, and access to `docker` without sudo
 
-Hardware: A Linux-based server or node (e.g., Raspberry Pi 5 with Umbrel) running 24/7
-Network: Static IP addresses for Bitaxe miners, bound via DHCP reservation
-Command-Line Knowledge: Familiarity with basic Linux commands (nano, chmod, crontab)
+## Setup
 
-Install Dependencies
-bashsudo apt update && sudo apt install -y jq curl bc cron
-Verify:
-bashjq --version && curl --version && bc --version
-Enable and start cron:
-bashsudo systemctl enable cron
-sudo systemctl start cron
+**1. Install the tools**
 
-Telegram Setup
-
-Create a Telegram Bot:
-
-Open Telegram and message @BotFather
-Send /start, then /newbot
-Follow the prompts and copy the Bot Token
-
-
-Get Your Chat ID:
-
-Message your bot (e.g., /start)
-Forward a message from your bot to @GetIDsBot to retrieve your Chat ID
-
-
-Test Telegram Connectivity:
-
-bashcurl -s -X POST "https://api.telegram.org/botYOUR_BOT_TOKEN/sendMessage" \
-  -d chat_id="YOUR_CHAT_ID" \
-  -d text="Test from my node"
-Check your Telegram chat for the test message.
-
-Installation
-
-Clone the repository:
-
-bashgit clone https://github.com/chiefbsol-cloud/bitaxe-power-analysis.git
-cd bitaxe-power-analysis
-Or download power_analysisv2.sh directly and place it in your home directory (~/).
-
-Make executable:
-
-bashchmod +x ~/power_analysisv2.sh
-
-Create log directories:
-
-bashmkdir -p ~/logs/power_analysis
-
-Configuration
-Edit the script:
-bashnano ~/power_analysisv2.sh
-Key Variables
-VariableDescriptionExampleUserMinersNumber of miners to monitor (1–4)2MinerIPAddress1–4IP addresses of miners, or NULL192.168.1.106TELEGRAM_CHAT_IDYour Telegram chat IDYOUR_TELEGRAM_CHAT_IDTELEGRAM_BOT_TOKENYour Telegram bot tokenYOUR_TELEGRAM_BOT_TOKENLATITUDE / LONGITUDEYour location for ambient temperature55.8642 / -4.2518VREG_TEMP_LIMITVReg temperature alert threshold (°C)65RECYCLE_*_HOURSHours before log truncation336 (14 days)ATTACH_*Attach log files to Telegram (YES/NO)NO
-
-NetworkDiff is read from your own Bitcoin node with docker. BITCOIN_CONTAINER (default bitcoin_app_1) and BITCOIN_RPC_PORT (default 8332) are set for Bitcoin Core in Umbrel's Bitcoin Node app. The user running the script needs access to docker. If the node does not answer within 10 seconds, the line shows N/A and the report is still sent.
-
-🔒 Security: Never commit your real TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID to a public repository. Use placeholders in shared files.
-
-
-Testing
-Run manually:
-bashbash ~/power_analysisv2.sh
-Check Telegram for a report. If it doesn't arrive, check the error log:
-bashcat ~/logs/power_analysis/192_168_1_106/power_analysis_error.log
-Common issues:
-
-API failure: Verify miner is reachable — curl -s http://YOUR_MINER_IP/api/system/info | jq .
-Telegram failure: Re-run the connectivity test above
-Missing dependencies: Re-run the install command
-
-
-Setting Up a Cron Job
-bashcrontab -e
-Add:
-*/30 * * * * /bin/bash /home/umbrel/power_analysisv2.sh >> /home/umbrel/logs/power_analysis/cron.log 2>&1
-Verify:
-bashcrontab -l
-
-ℹ️ The script runs every 30 minutes. Adjust the path if your script is in a different location.
-
-
-Umbrel Upgrade Warning
-
-⚠️ Umbrel OS upgrades (e.g., to v1.7) will wipe your cron jobs and may remove installed dependencies.
-
-After any Umbrel upgrade, run the following recovery steps:
-bash# 1. Reinstall dependencies
+```bash
 sudo apt update && sudo apt install -y jq curl bc cron
+sudo systemctl enable --now cron
+```
 
-# 2. Enable cron
-sudo systemctl enable cron && sudo systemctl start cron
+**2. Create a Telegram bot**
 
-# 3. Re-add umbrel to docker group (required for NetworkDiff and for block-analysis-tool)
-sudo usermod -aG docker umbrel
+1. In Telegram, message [@BotFather](https://t.me/BotFather), send `/newbot` and follow the prompts. Copy the bot token.
+2. Send your new bot a message, such as `/start`.
+3. Forward a message from the bot to `@GetIDsBot` to get your chat ID.
+4. Test it with your own values:
 
-# 4. Recreate log directories
+```bash
+curl -s -X POST "https://api.telegram.org/botYOUR_BOT_TOKEN/sendMessage" -d chat_id="YOUR_CHAT_ID" -d text="Test from my node"
+```
+
+**3. Download the script**
+
+```bash
+cd ~ && curl -fsSLO https://raw.githubusercontent.com/chiefbsol-cloud/bitaxe-power-analysis/main/power_analysisv2.sh && chmod 700 power_analysisv2.sh
 mkdir -p ~/logs/power_analysis
-mkdir -p ~/logs/block_delay
+```
 
-# 5. Re-register cron jobs
-crontab -e
-Log out and back in via SSH after step 3 for the docker group change to take effect.
+**4. Add your settings**
 
-Log Files
-Logs are stored per miner in ~/logs/power_analysis/<sanitized_IP>/ (e.g., ~/logs/power_analysis/192_168_1_106/).
-FileDescriptionpower_analysis.logHuman-readable metrics per runpower_metrics.csvFull metrics in CSV format for spreadsheet analysispower_metrics.jsonlStructured JSONL for databases or dashboards (e.g., Grafana)frequency_voltage_temps.csvFrequency, voltage, and temperature data for chartingpower_analysis_error.logError messages for troubleshooting
-Logs recycle every 336 hours (14 days) by default. Adjust RECYCLE_*_HOURS in the script if needed.
+```bash
+nano ~/power_analysisv2.sh
+```
 
-Version History
-power_analysisv2.sh (current, 28 Dec 2026)
+Set your miners' IP addresses and your Telegram details near the top. The full list is under [Settings](#settings).
 
-✅ Added NetworkDiff below Pool Difficulty (moved there from under DiffBoot on 31 Dec 2026): the current Bitcoin network difficulty, read from your own node. A share at or above this figure meets the difficulty for a block
-✅ Everything else is the same as v1. Tested on a Raspberry Pi 5 with Bitcoin Core 32.1 on Umbrel, a Bitaxe Gamma and a NerdQAxe++
+> 🔒 Never commit your real bot token or chat ID to a public repository.
 
-power_analysisv1.sh
+**5. Test it**
 
-✅ Added format_diff() — BestDiff and DiffBoot now display in shorthand (e.g., 9.2G, 4.2M, 847K)
-✅ Frequency now displays with 1 decimal place (e.g., 762.5 MHz)
-✅ Wallet address field — reads live from stratumUser API field, displayed in Telegram report for at-a-glance verification
-✅ Credits updated to include Claude
+```bash
+bash ~/power_analysisv2.sh
+```
 
-power_analysis.sh (original)
+You should get one card for each miner.
 
-Initial release supporting Bitaxe Gamma and NerdQAxe++
-30-minute Telegram reports with power, hashrate, efficiency, and temperature data
+**6. Run it every 30 minutes**
 
+Run `crontab -e` and add this line. Change the path if your script is somewhere else:
 
-Notes
+```
+*/30 * * * * /bin/bash /home/umbrel/power_analysisv2.sh >> /home/umbrel/logs/power_analysis/cron.log 2>&1
+```
 
-Static IPs: Ensure miners have fixed IPs via DHCP reservation to prevent connection failures
-Disk space: Each miner generates ~1.21 MB of logs over 14 days at 30-minute intervals
-Ambient temperature: Uses the free Open-Meteo API — no API key required
-Wallet verification: The 💰 Wallet field in the Telegram report reads directly from the miner's stratumUser setting, making it easy to spot any unexpected changes
+## Settings
 
+| Setting | What it is | Default |
+|------|---------|---------|
+| `UserMiners` | Number of miners, 1 to 4 | `2` |
+| `MinerIPAddress1` to `4` | IP address of each miner, or `NULL` | Example addresses. Replace them |
+| `TELEGRAM_CHAT_ID` | Your Telegram chat ID | Placeholder |
+| `TELEGRAM_BOT_TOKEN` | Your Telegram bot token | Placeholder |
+| `LATITUDE`, `LONGITUDE` | Your location for the outdoor temperature. These are further down, in the part that fetches the weather | Central London |
+| `VREG_TEMP_LIMIT` | At or above this voltage regulator temperature (°C), a warning is written to `power_analysis.log`. It is not sent to Telegram | `65` |
+| `BITCOIN_CONTAINER` | Docker container of your node | `bitcoin_app_1` |
+| `BITCOIN_RPC_PORT` | RPC port of your node | `8332` |
+| `ATTACH_*` | Attach a log file to the Telegram message, `YES` or `NO` | `NO` |
+| `RECYCLE_*_HOURS` | Hours before a log is emptied. `0` turns this off | `336` (14 days) |
 
-License
-This project is licensed under the MIT License. See the LICENSE file for details.
+The two `BITCOIN_` defaults are for Bitcoin Core in Umbrel's Bitcoin Node app. For Bitcoin Knots on Umbrel use `bitcoin-knots_app_1` and `9332`. If the node does not answer within 10 seconds, NetworkDiff shows `N/A` and the card is still sent.
 
-Contact
-For questions or contributions, open a GitHub issue or message @chiefb_sol on X.
+## After an umbrelOS update
+
+> ⚠️ An umbrelOS update can remove your cron jobs, the tools you installed and your Docker access. A power cut has done the same. The script and logs in your home folder stay.
+
+Run these again:
+
+```bash
+sudo apt update && sudo apt install -y jq curl bc cron
+sudo systemctl enable --now cron
+sudo usermod -aG docker umbrel
+```
+
+Log out and back in so the Docker access takes effect. Then add your cron line again with `crontab -e`.
+
+## Log files
+
+Each miner has its own folder in `~/logs/power_analysis/`, named after its IP address, such as `192_168_1_106`.
+
+| File | Contents |
+|------|---------|
+| `power_analysis.log` | Readable text for each run |
+| `power_metrics.csv` | All figures, for a spreadsheet |
+| `power_metrics.jsonl` | The same figures for a database or dashboard, such as Grafana |
+| `frequency_voltage_temps.csv` | Frequency, voltage and temperatures, for charts |
+| `power_analysis_error.log` | Errors |
+
+At one run every 30 minutes, expect about 1.2 MB for each miner over 14 days.
+
+## Troubleshooting
+
+| Problem | What to try |
+|------|---------|
+| No card | Read the error log: `cat ~/logs/power_analysis/192_168_1_106/power_analysis_error.log`, with your miner's address |
+| A miner cannot be reached | `curl -s http://YOUR_MINER_IP/api/system/info \| jq .` should print its details |
+| Nothing from Telegram | Run the test in step 2 again |
+| NetworkDiff shows N/A | `docker ps` should work without sudo and list your node's container |
+
+The script ends with exit code 1 even when everything worked, unless `DEBUG` is `true`. Judge a run by the card, not the exit code.
+
+## Version history
+
+| Version | Changes |
+|------|---------|
+| `power_analysisv2.sh` (28 Dec 2026) | Adds NetworkDiff. On 31 Dec 2026 that line moved from under DiffBoot to below Pool Difficulty. The rest is the same as v1 |
+| `power_analysisv1.sh` | Short form for difficulty (9.2G, 4.2M, 847K), frequency to one decimal place, wallet line. Dec 2026 fix: shows the right pool when a NerdQAxe++ is on its fallback |
+| `power_analysis.sh` | First release |
+
+## Related tools
+
+- [block-analysis-tool](https://github.com/chiefbsol-cloud/block-analysis-tool): how quickly new blocks reach your node
+- [peer-analysis-tool](https://github.com/chiefbsol-cloud/peer-analysis-tool): who your node is connected to
+
+## Licence and contact
+
+[MIT licence](LICENSE). For questions or ideas, open an issue or message [@chiefb_sol on X](https://x.com/chiefb_sol).
